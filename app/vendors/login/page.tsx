@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { Suspense, useEffect, useState, FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useAuth, useSignIn } from "@clerk/nextjs";
 import { Input } from "@/components/ui/input";
 import { GoogleSignInButton } from "@/components/vendors/google-signin-button";
-import { loginVendor } from "@/lib/auth";
-import { Mail, Lock } from "lucide-react";
+import { clerkErrorInfo } from "@/components/vendors/auth-shell";
+import { Mail, Lock, KeyRound } from "lucide-react";
 
 const C = {
   bg: "#0D0D0D",
@@ -19,17 +20,103 @@ const C = {
   rule: "rgba(255,255,255,0.09)",
 };
 
+const ERROR_MESSAGES: Record<string, string> = {
+  no_account:
+    "No Kohedha account uses that Google account. Create an account first, or accept your invitation email if a venue invited you.",
+};
+
 export default function VendorLoginPage() {
+  // useSearchParams needs a Suspense boundary.
+  return (
+    <Suspense>
+      <VendorLogin />
+    </Suspense>
+  );
+}
+
+function VendorLogin() {
   const router = useRouter();
+  // Venues created from the admin panel sign in with Clerk.
+  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+  const { signIn } = useSignIn();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  // Clerk may ask for an emailed code (new device or second factor).
+  const [step, setStep] = useState<"credentials" | "code">("credentials");
+  const [code, setCode] = useState("");
+  const reason = useSearchParams().get("error");
+  const [error, setError] = useState<string | null>(
+    () => (reason && ERROR_MESSAGES[reason]) || null,
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (isLoaded && isSignedIn) router.replace("/vendors/continue");
+  }, [isLoaded, isSignedIn, router]);
+
+  const goToVenue = async () => {
+    const { error } = await signIn.finalize({
+      navigate: ({ decorateUrl }) => {
+        const url = decorateUrl("/vendors/continue");
+        if (url.startsWith("http")) window.location.href = url;
+        else router.push(url);
+      },
+    });
+    if (error) setError(clerkErrorInfo(error, "Login failed. Please try again.").message);
+  };
+
+  // Moves a Clerk sign-in on after a password or code was accepted.
+  const continueSignIn = async () => {
+    if (signIn.status === "complete") return goToVenue();
+    if (signIn.status === "needs_second_factor" || signIn.status === "needs_client_trust") {
+      const { error } = await signIn.mfa.sendEmailCode();
+      if (error) {
+        setError(clerkErrorInfo(error, "Couldn't send the verification code.").message);
+        return;
+      }
+      setStep("code");
+      return;
+    }
+    setError("This account needs a sign-in step this page doesn't support. Please contact Kohedha support.");
+  };
+
+  const handleGoogle = async () => {
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const { error } = await signIn.sso({
+        strategy: "oauth_google",
+        redirectUrl: "/vendors/continue",
+        redirectCallbackUrl: "/vendors/sso-callback",
+      });
+      if (error) setError(clerkErrorInfo(error, "Google sign-in failed.").message);
+    } catch (err) {
+      console.error("Google sign-in error:", err);
+      setError("Google sign-in couldn't start. Please reload the page and try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (step === "code") {
+      try {
+        setIsSubmitting(true);
+        const { error } = await signIn.mfa.verifyEmailCode({ code: code.trim() });
+        if (error) {
+          setError(clerkErrorInfo(error, "That code didn't work.").message);
+          return;
+        }
+        await continueSignIn();
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
 
     const trimmedEmail = email.trim().toLowerCase();
 
@@ -46,22 +133,17 @@ export default function VendorLoginPage() {
     try {
       setIsSubmitting(true);
 
-      const result = await loginVendor(trimmedEmail, password);
-
-      if (result.success) {
-        const registrationStep = result.data?.registrationStep || 3;
-
-        if (registrationStep === 1) {
-          router.push("/vendors/register/step-2");
-        } else if (registrationStep === 2) {
-          router.push("/vendors/register/step-3");
-        } else {
-          router.push("/vendors/dashboard");
-        }
+      const clerkAttempt = await signIn.password({ identifier: trimmedEmail, password });
+      if (!clerkAttempt.error) {
+        await continueSignIn();
         return;
       }
-
-      setError(result.error || "Login failed. Please try again.");
+      const clerkError = clerkErrorInfo(clerkAttempt.error, "Login failed. Please try again.");
+      setError(
+        clerkError.code === "form_identifier_not_found"
+          ? "No account with this email. Create an account first, or accept your invitation email."
+          : clerkError.message,
+      );
     } catch (err) {
       setError(
         "Unable to reach login service. Please check your connection and try again.",
@@ -118,7 +200,7 @@ export default function VendorLoginPage() {
           }}
         >
           <div style={{ marginBottom: "24px" }}>
-            <GoogleSignInButton text="Continue with Google" dark />
+            <GoogleSignInButton text="Continue with Google" dark onClick={handleGoogle} disabled={isSubmitting} />
           </div>
 
           <div
@@ -155,6 +237,55 @@ export default function VendorLoginPage() {
             style={{ display: "flex", flexDirection: "column", gap: "18px" }}
             onSubmit={handleSubmit}
           >
+            {step === "code" ? (
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "13px",
+                    fontWeight: 500,
+                    color: C.text,
+                    marginBottom: "6px",
+                  }}
+                >
+                  Verification Code
+                </label>
+                <div style={{ position: "relative" }}>
+                  <KeyRound
+                    style={{
+                      position: "absolute",
+                      left: 12,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      width: 16,
+                      height: 16,
+                      color: C.muted,
+                    }}
+                  />
+                  <Input
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    placeholder="6-digit code"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    className="pl-10 h-11"
+                    style={{
+                      paddingLeft: "36px",
+                      background: C.inputBg,
+                      border: `1px solid ${C.rule}`,
+                      borderRadius: "10px",
+                      fontSize: "14px",
+                      color: C.text,
+                    }}
+                    required
+                  />
+                </div>
+                <p style={{ marginTop: "6px", fontSize: "12px", color: C.muted }}>
+                  We emailed a code to {email.trim()}.
+                </p>
+              </div>
+            ) : (
+            <>
             <div>
               <label
                 style={{
@@ -181,6 +312,7 @@ export default function VendorLoginPage() {
                 />
                 <Input
                   type="email"
+                  autoComplete="email"
                   placeholder="vendor@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -224,6 +356,7 @@ export default function VendorLoginPage() {
                 />
                 <Input
                   type="password"
+                  autoComplete="current-password"
                   placeholder="Enter your password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -240,6 +373,8 @@ export default function VendorLoginPage() {
                 />
               </div>
             </div>
+            </>
+            )}
 
             {error && (
               <div
@@ -280,7 +415,7 @@ export default function VendorLoginPage() {
                 }
               }}
             >
-              {isSubmitting ? "Signing in…" : "Sign In"}
+              {isSubmitting ? "Signing in…" : step === "code" ? "Verify" : "Sign In"}
             </button>
           </form>
 
