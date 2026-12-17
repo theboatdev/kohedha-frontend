@@ -10,6 +10,7 @@ import {
 import { DeleteConfirmationDialog } from "@/components/vendors/delete-confirmation-dialog";
 import { RedeemVoucherDialog } from "@/components/vendors/redeem-voucher-dialog";
 import { StampLoyaltyDialog } from "@/components/vendors/stamp-loyalty-dialog";
+import { useVenueFeatures } from "@/lib/features";
 import {
   DealCard,
   type DealItem,
@@ -132,6 +133,7 @@ function transformToBackendDeal(frontendDeal: NewDealData) {
 export default function DealsManagementPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { has } = useVenueFeatures();
   const [deals, setDeals] = useState<DealItem[]>(initialDeals);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -376,6 +378,7 @@ export default function DealsManagementPage() {
                 <Ticket className="w-4 h-4 mr-2" />
                 Redeem Vouchers
               </Button>
+              {has("loyalty") && (
               <Button
                 onClick={() => setStampDialogOpen(true)}
                 variant="outline"
@@ -391,6 +394,7 @@ export default function DealsManagementPage() {
                 <Stamp className="w-4 h-4 mr-2" />
                 Add Stamp
               </Button>
+              )}
               <Button
                 onClick={() => setIsDialogOpen(true)}
                 className="h-12 font-poppins font-medium md:w-auto w-full"

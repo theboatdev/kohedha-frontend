@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { ReservationPortalSidebar } from "./reservation-portal-sidebar";
 import { ReservationPortalHeader } from "./reservation-portal-header";
+import { FeatureGate } from "./feature-gate";
+import { ReviewStatusCard } from "./review-status-card";
 
 interface ReservationPortalLayoutProps {
   children: React.ReactNode;
@@ -90,7 +92,8 @@ export function ReservationPortalLayout({
           actions={headerActions}
         />
         <main style={{ flex: 1, overflowY: "auto", background: "#F0F0EE" }}>
-          {children}
+          <ReviewStatusCard />
+          <FeatureGate>{children}</FeatureGate>
         </main>
       </div>
     </div>

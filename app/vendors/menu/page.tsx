@@ -26,6 +26,7 @@ import { CreateMenuItemDialog } from "@/components/vendors/create-menu-item-dial
 import { getMenuItems, getMenuVoteSummary } from "@/lib/menu";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import { useVenueFeatures } from "@/lib/features";
 
 export interface MenuItem {
   _id: string;
@@ -53,6 +54,9 @@ export default function MenuManagementPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("default");
   const { toast } = useToast();
+  const { has } = useVenueFeatures();
+  const canCsv = has("menuCsvImport");
+  const canPdf = has("menuAiImport");
   const router = useRouter();
 
   // Merge real upvote/downvote counts (from /vendor/menu/votes) into the menu items
@@ -199,6 +203,7 @@ export default function MenuManagementPage() {
                 <Plus className="mr-2 h-5 w-5" />
                 Add Item
               </Button>
+              {canCsv && (
               <Button
                 onClick={() => setCsvDialogOpen(true)}
                 className="font-poppins"
@@ -214,6 +219,8 @@ export default function MenuManagementPage() {
                 <FileSpreadsheet className="mr-2 h-5 w-5" />
                 Upload CSV
               </Button>
+              )}
+              {canPdf && (
               <Button
                 onClick={() => setPdfDialogOpen(true)}
                 className="font-poppins"
@@ -229,13 +236,19 @@ export default function MenuManagementPage() {
                 <FileText className="mr-2 h-5 w-5" />
                 Upload PDF
               </Button>
+              )}
             </div>
             <p
               className="text-sm font-poppins mt-4"
               style={{ color: "rgba(13,13,13,0.48)" }}
             >
-              Upload your menu using CSV for structured data or PDF for
-              AI-powered extraction
+              {canCsv && canPdf
+                ? "Upload your menu using CSV for structured data or PDF for AI-powered extraction"
+                : canCsv
+                  ? "Add items one by one, or upload your menu as a CSV file"
+                  : canPdf
+                    ? "Add items one by one, or upload a PDF menu for AI-powered extraction"
+                    : "Add your menu items one by one"}
             </p>
           </div>
 
@@ -299,7 +312,7 @@ export default function MenuManagementPage() {
                   No menu items yet
                 </h3>
                 <p className="font-poppins mb-6" style={{ color: "rgba(13,13,13,0.48)" }}>
-                  Upload your first menu using CSV or PDF
+                  {canCsv || canPdf ? "Add your first item or upload your menu" : "Add your first menu item"}
                 </p>
               </div>
             ) : filteredItems.length === 0 ? (

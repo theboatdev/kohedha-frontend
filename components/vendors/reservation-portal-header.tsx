@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { LogOut, Menu } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
+import { signOutVendor } from "@/lib/auth";
 
 interface ReservationPortalHeaderProps {
   pageTitle?: string;
@@ -27,7 +28,7 @@ export function ReservationPortalHeader({
 
   const handleSignOut = async () => {
     try {
-      localStorage.removeItem("auth_token");
+      await signOutVendor();
       toast({
         title: "Success",
         description: "You have been signed out",

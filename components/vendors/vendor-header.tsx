@@ -2,8 +2,10 @@
 
 import { LogOut, CalendarClock, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useVenueFeatures } from "@/lib/features";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { VenueSwitcher } from "./venue-switcher";
 
 interface VendorHeaderProps {
   pageTitle?: string;
@@ -34,8 +36,15 @@ export function VendorHeader({
     }
   };
 
+  const { has } = useVenueFeatures();
+  const reservationPortal = has("bookings")
+    ? "/vendors/reservation-portal/booking-slots"
+    : has("floorPlan")
+      ? "/vendors/reservation-portal/arrangements"
+      : null;
+
   const handleReservationPortal = () => {
-    router.push("/vendors/reservation-portal/booking-slots");
+    if (reservationPortal) router.push(reservationPortal);
   };
 
   return (
@@ -85,6 +94,7 @@ export function VendorHeader({
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        {reservationPortal && (
         <button
           onClick={handleReservationPortal}
           title="Reservation Portal"
@@ -116,6 +126,9 @@ export function VendorHeader({
           <CalendarClock style={{ width: 15, height: 15 }} />
           <span className="hidden sm:inline">Reservations</span>
         </button>
+        )}
+
+        <VenueSwitcher />
 
         <button
           onClick={handleSignOut}

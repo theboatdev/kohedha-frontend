@@ -10,18 +10,20 @@ import {
   LayoutDashboard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useVenueFeatures, type Feature } from "@/lib/features";
 
 interface VendorSidebarProps {
   className?: string;
   onLinkClick?: () => void;
 }
 
-const menuItems = [
-  { title: "Dashboard", icon: LayoutDashboard, href: "/vendors/dashboard" },
+// `feature`: shown only when the admin turned that feature on for the venue.
+const menuItems: Array<{ title: string; icon: typeof Tag; href: string; feature?: Feature }> = [
+  { title: "Dashboard", icon: LayoutDashboard, href: "/vendors/dashboard", feature: "dashboard" },
   { title: "Venue Details", icon: Building2, href: "/vendors/venue-details" },
-  { title: "Menu Details", icon: UtensilsCrossed, href: "/vendors/menu" },
-  { title: "Manage Events", icon: CalendarDays, href: "/vendors/events" },
-  { title: "Manage Deals", icon: Tag, href: "/vendors/deals" },
+  { title: "Menu Details", icon: UtensilsCrossed, href: "/vendors/menu", feature: "menu" },
+  { title: "Manage Events", icon: CalendarDays, href: "/vendors/events", feature: "events" },
+  { title: "Manage Deals", icon: Tag, href: "/vendors/deals", feature: "deals" },
 ];
 
 const NAV = {
@@ -33,6 +35,7 @@ const NAV = {
 
 export function VendorSidebar({ className, onLinkClick }: VendorSidebarProps) {
   const pathname = usePathname();
+  const { has } = useVenueFeatures();
 
   return (
     <div
@@ -85,7 +88,7 @@ export function VendorSidebar({ className, onLinkClick }: VendorSidebarProps) {
             gap: "2px",
           }}
         >
-          {menuItems.map((item) => {
+          {menuItems.filter((item) => !item.feature || has(item.feature)).map((item) => {
             const Icon = item.icon;
             const isActive =
               pathname === item.href || pathname?.startsWith(item.href + "/");
