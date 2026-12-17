@@ -1,3 +1,4 @@
+import { vendorToken } from "@/lib/vendor-session";
 export type BookingSlot = {
   _id: string;
   vendorId: string;
@@ -154,7 +155,7 @@ export async function getBookingSlots(filters?: {
   const queryString = queryParams.toString();
   const url = `${API_URL}/vendor/booking-slot${queryString ? `?${queryString}` : ""}`;
 
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -180,7 +181,7 @@ export async function getBookingSlots(filters?: {
 export async function getBookingSlotById(
   id: string,
 ): Promise<SingleBookingSlotResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -206,7 +207,7 @@ export async function getBookingSlotById(
 export async function createBookingSlot(
   data: CreateBookingSlotData,
 ): Promise<BookingSlotActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -235,7 +236,7 @@ export async function updateBookingSlot(
   id: string,
   data: UpdateBookingSlotData,
 ): Promise<BookingSlotActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -263,7 +264,7 @@ export async function updateBookingSlot(
 export async function toggleBookingSlotStatus(
   id: string,
 ): Promise<BookingSlotActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -290,7 +291,7 @@ export async function toggleBookingSlotStatus(
 export async function deleteBookingSlot(
   id: string,
 ): Promise<BookingSlotActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -317,7 +318,7 @@ export async function deleteBookingSlot(
 export async function createRecurringBookingSlot(
   data: CreateRecurringBookingSlotData,
 ): Promise<RecurringBookingSlotsResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -349,7 +350,7 @@ export async function deleteRecurringSeries(
   scope: "all" | "from_date" = "all",
   fromDate?: string,
 ): Promise<BookingSlotActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };

@@ -1,3 +1,4 @@
+import { vendorToken } from "@/lib/vendor-session";
 // Types for guest list functionality
 export type ReservationStatus = "pending" | "confirmed" | "cancelled";
 
@@ -51,7 +52,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5002/api";
 export async function getTodayReservations(
   status?: ReservationStatus,
 ): Promise<GetTodayReservationsResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -83,7 +84,7 @@ export async function getSlotReservations(
   slotId: string,
   status?: ReservationStatus,
 ): Promise<GetReservationsResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -115,7 +116,7 @@ export async function confirmReservation(
   slotId: string,
   reservationId: string,
 ): Promise<UpdateReservationResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -147,7 +148,7 @@ export async function cancelReservation(
   reservationId: string,
   cancellationReason?: string,
 ): Promise<UpdateReservationResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };

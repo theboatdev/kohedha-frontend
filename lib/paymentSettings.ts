@@ -1,3 +1,4 @@
+import { vendorToken } from "@/lib/vendor-session";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5002/api";
 
 export interface PaymentSettings {
@@ -20,8 +21,8 @@ export interface PaymentSettingsResponse {
   message?: string;
 }
 
-const getAuthHeaders = () => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem("auth_token") : null;
+const getAuthHeaders = async () => {
+  const token = await vendorToken();
   return {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     "Content-Type": "application/json",
@@ -29,7 +30,7 @@ const getAuthHeaders = () => {
 };
 
 export async function getPaymentSettings(): Promise<PaymentSettingsResponse> {
-  const headers = getAuthHeaders();
+  const headers = await getAuthHeaders();
   const response = await fetch(`${API_URL}/vendor/payment-settings`, { headers });
 
   if (!response.ok) {
@@ -52,7 +53,7 @@ export async function updatePaymentSettings(data: {
     webhookSecret: string;
   };
 }): Promise<PaymentSettingsResponse> {
-  const headers = getAuthHeaders();
+  const headers = await getAuthHeaders();
   const response = await fetch(`${API_URL}/vendor/payment-settings`, {
     method: "PUT",
     headers,

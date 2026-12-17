@@ -1,3 +1,4 @@
+import { vendorToken } from "@/lib/vendor-session";
 // Deals API utilities
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5002/api";
@@ -233,8 +234,8 @@ export interface DealDetailResponse {
 }
 
 // Helper function to get auth headers
-function getAuthHeaders(): Record<string, string> {
-  const token = localStorage.getItem("auth_token");
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -245,8 +246,8 @@ function getAuthHeaders(): Record<string, string> {
 }
 
 // Returns auth headers WITHOUT Content-Type (for multipart/form-data)
-function getAuthHeadersMultipart(): Record<string, string> {
-  const token = localStorage.getItem("auth_token");
+async function getAuthHeadersMultipart(): Promise<Record<string, string>> {
+  const token = await vendorToken();
   const headers: Record<string, string> = {};
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
@@ -315,7 +316,7 @@ export async function createDeal(
     const res = await fetch(`${API_URL}/vendor/deals/new`, {
       method: "POST",
       credentials: "include",
-      headers: getAuthHeadersMultipart(),
+      headers: await getAuthHeadersMultipart(),
       body: fd,
     });
 
@@ -360,7 +361,7 @@ export async function getVendorDeals(filters?: {
     const res = await fetch(url, {
       method: "GET",
       credentials: "include",
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
     });
 
     const result = await res.json();
@@ -382,7 +383,7 @@ export async function getDealById(id: string): Promise<DealDetailResponse> {
     const res = await fetch(`${API_URL}/vendor/deals/${id}`, {
       method: "GET",
       credentials: "include",
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
     });
 
     const result = await res.json();
@@ -408,7 +409,7 @@ export async function updateDeal(
     const res = await fetch(`${API_URL}/vendor/deals/${id}`, {
       method: "PUT",
       credentials: "include",
-      headers: getAuthHeadersMultipart(),
+      headers: await getAuthHeadersMultipart(),
       body: fd,
     });
 
@@ -431,7 +432,7 @@ export async function deleteDeal(id: string): Promise<DealActionResponse> {
     const res = await fetch(`${API_URL}/vendor/deals/${id}`, {
       method: "DELETE",
       credentials: "include",
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
     });
 
     const result = await res.json();
@@ -470,7 +471,7 @@ export async function getDealsByCategory(
     const res = await fetch(url, {
       method: "GET",
       credentials: "include",
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
     });
 
     const result = await res.json();
@@ -493,7 +494,7 @@ export async function redeemVoucherCode(
   const res = await fetch(`${API_URL}/vendor/deals/redeem`, {
     method: "POST",
     credentials: "include",
-    headers: getAuthHeaders(),
+    headers: await getAuthHeaders(),
     body: JSON.stringify({ code }),
   });
 
@@ -520,7 +521,7 @@ export async function recordLoyaltyStamp(
   const res = await fetch(`${API_URL}/vendor/deals/loyalty/stamp`, {
     method: "POST",
     credentials: "include",
-    headers: getAuthHeaders(),
+    headers: await getAuthHeaders(),
     body: JSON.stringify({ code }),
   });
 
@@ -550,7 +551,7 @@ export async function getDealLoyaltyCards(
   const res = await fetch(url, {
     method: "GET",
     credentials: "include",
-    headers: getAuthHeaders(),
+    headers: await getAuthHeaders(),
   });
 
   const result = await res.json();
@@ -580,7 +581,7 @@ export async function getDealClaims(
   const res = await fetch(url, {
     method: "GET",
     credentials: "include",
-    headers: getAuthHeaders(),
+    headers: await getAuthHeaders(),
   });
 
   const result = await res.json();
