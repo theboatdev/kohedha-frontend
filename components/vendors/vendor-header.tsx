@@ -67,12 +67,9 @@ export function VendorHeader({
       <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
         {/* Mobile hamburger — hidden on md+ */}
         <button
-          className="md:hidden"
+          className="flex md:hidden items-center justify-center"
           onClick={onMobileMenuToggle}
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
             background: "transparent",
             border: "none",
             cursor: "pointer",

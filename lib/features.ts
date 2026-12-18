@@ -2,6 +2,7 @@
 
 import { vendorToken } from "@/lib/vendor-session";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 /**
  * Features a Kohedha admin turns on or off for each venue. The vendor app
@@ -52,7 +53,19 @@ export function firstOpenPage(features: Features): string {
 const CACHE_KEY = "kohedha_venue_features";
 const ALL_ON = null; // older accounts without a venue see everything
 
+const AUTH_ROUTES = [
+  "/vendors/login",
+  "/vendors/register",
+  "/vendors/accept-invite",
+  "/vendors/sso-callback",
+  "/vendors/continue",
+];
+
+const isAuthRoute = (pathname: string | null) =>
+  Boolean(pathname && AUTH_ROUTES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)));
+
 let inflight: Promise<Features | null> | null = null;
+const listeners = new Set<() => void>();
 
 function readCache(): Features | null | undefined {
   try {
@@ -65,10 +78,13 @@ function readCache(): Features | null | undefined {
 
 async function fetchFeatures(): Promise<Features | null> {
   const token = await vendorToken();
-  // Signed out (login, sign-up pages): the backend would only answer 401.
-  if (!token) throw new Error("features: signed out");
+  const headers: Record<string, string> = {};
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  // Even when `token` is null, an admin impersonation session authenticates
+  // via the HttpOnly `impersonation_token` cookie (`credentials: "include"`).
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/vendor/features`, {
-    headers: { Authorization: `Bearer ${token}` },
+    headers,
     credentials: "include",
   });
   if (!res.ok) throw new Error(`features ${res.status}`);
@@ -78,7 +94,7 @@ async function fetchFeatures(): Promise<Features | null> {
   return features;
 }
 
-/** Forget the cached features (on sign-out or switching venue). */
+/** Forget the cached features (on sign-out or switching venue) and notify active hooks. */
 export function clearVenueFeatures() {
   try {
     sessionStorage.removeItem(CACHE_KEY);
@@ -86,15 +102,17 @@ export function clearVenueFeatures() {
     // ignore
   }
   inflight = null;
+  listeners.forEach((notify) => notify());
 }
 
 /**
  * The venue's features. `ready` is false until they're known; until then,
  * callers hide anything feature-gated so a turned-off feature never flashes.
- * They're re-read when the tab regains focus, so an admin's change shows up
- * without signing in again.
+ * They're re-read on route changes into the portal, after sign-in / venue
+ * switch (`clearVenueFeatures`), and when the tab regains focus.
  */
 export function useVenueFeatures() {
+  const pathname = usePathname();
   // Starts unknown on the server and the first client render (no hydration mismatch).
   const [state, setState] = useState<{ ready: boolean; features: Features | null; failed?: boolean }>({
     ready: false,
@@ -102,9 +120,11 @@ export function useVenueFeatures() {
   });
 
   useEffect(() => {
+    if (isAuthRoute(pathname)) return;
     let alive = true;
     const cached = readCache();
     if (cached !== undefined) setState({ ready: true, features: cached });
+
     const load = () => {
       inflight ??= fetchFeatures().finally(() => {
         inflight = null;
@@ -117,16 +137,25 @@ export function useVenueFeatures() {
           if (alive) setState((prev) => (prev.ready ? prev : { ready: false, features: null, failed: true }));
         });
     };
+
+    const onReset = () => {
+      if (!alive) return;
+      setState({ ready: false, features: null });
+      load();
+    };
+
     load();
+    listeners.add(onReset);
     const onFocus = () => document.visibilityState === "visible" && load();
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onFocus);
     return () => {
       alive = false;
+      listeners.delete(onReset);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
     };
-  }, []);
+  }, [pathname]);
 
   /** Whether a feature is on. False while loading, so gated things stay hidden. */
   const has = (feature: Feature) => state.ready && (state.features === null || state.features[feature] !== false);
