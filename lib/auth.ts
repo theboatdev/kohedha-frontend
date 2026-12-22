@@ -244,6 +244,7 @@ export async function completeRegistrationStep(
 // registration.
 export async function getImpersonationStatus(): Promise<{
   isImpersonating: boolean;
+  adminCurrentlyViewing?: boolean;
   adminEmail?: string;
   adminName?: string;
 }> {
@@ -265,18 +266,19 @@ export async function getImpersonationStatus(): Promise<{
       },
     );
 
-    if (!res.ok) return { isImpersonating: false };
+    if (!res.ok) return { isImpersonating: false, adminCurrentlyViewing: false };
 
     const data = await res.json().catch(() => ({}));
 
     return {
       isImpersonating: Boolean(data.isImpersonating),
+      adminCurrentlyViewing: Boolean(data.adminCurrentlyViewing),
       adminEmail: data.adminEmail,
       adminName: data.adminName,
     };
   } catch (error) {
     console.error("Impersonation status check error:", error);
-    return { isImpersonating: false };
+    return { isImpersonating: false, adminCurrentlyViewing: false };
   }
 }
 

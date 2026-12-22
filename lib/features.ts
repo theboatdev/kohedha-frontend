@@ -59,6 +59,7 @@ const AUTH_ROUTES = [
   "/vendors/accept-invite",
   "/vendors/sso-callback",
   "/vendors/continue",
+  "/vendors/impersonate",
 ];
 
 const isAuthRoute = (pathname: string | null) =>
