@@ -1,3 +1,4 @@
+import { vendorToken } from "@/lib/vendor-session";
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5002/api";
 
 export interface DashboardStats {
@@ -41,7 +42,7 @@ export async function getDashboardAnalytics(): Promise<{
   impersonationEnded?: boolean;
 }> {
   try {
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
 
     const res = await fetch(`${API_URL}/vendor/dashboard/analytics`, {
       method: "GET",
@@ -84,7 +85,7 @@ export async function getReservationAnalytics(): Promise<{
   error?: string;
 }> {
   try {
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
 
     const res = await fetch(
       `${API_URL}/vendor/dashboard/reservation-analytics`,

@@ -1,3 +1,4 @@
+import { vendorToken } from "@/lib/vendor-session";
 // Venue API utilities
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -44,8 +45,8 @@ export type VenueDetailsResponse = {
 
 // Returns auth headers WITHOUT Content-Type (for multipart/form-data requests,
 // so the browser can set the multipart boundary itself).
-function getAuthHeadersMultipart(): Record<string, string> {
-  const token = localStorage.getItem("auth_token");
+async function getAuthHeadersMultipart(): Promise<Record<string, string>> {
+  const token = await vendorToken();
   const headers: Record<string, string> = {};
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
@@ -56,7 +57,7 @@ function getAuthHeadersMultipart(): Record<string, string> {
 // Get venue details
 export async function getVenueDetails(): Promise<VenueDetailsResponse> {
   try {
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
@@ -97,7 +98,7 @@ export async function updateVenueDetails(
   data: Partial<VenueDetailsData>,
 ): Promise<VenueDetailsResponse> {
   try {
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
@@ -152,7 +153,7 @@ export async function updateVenueMainImage(
     const response = await fetch(`${API_URL}/vendor/venue-images/main`, {
       method: "PUT",
       credentials: "include",
-      headers: getAuthHeadersMultipart(),
+      headers: await getAuthHeadersMultipart(),
       body: formData,
     });
 
@@ -196,7 +197,7 @@ export async function addVenueImages(
     const response = await fetch(`${API_URL}/vendor/venue-images`, {
       method: "POST",
       credentials: "include",
-      headers: getAuthHeadersMultipart(),
+      headers: await getAuthHeadersMultipart(),
       body: formData,
     });
 
@@ -228,7 +229,7 @@ export async function deleteVenueImage(
   imageId: string,
 ): Promise<VenueImagesResponse> {
   try {
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };

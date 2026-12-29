@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { VendorSidebar } from "./vendor-sidebar";
 import { VendorHeader } from "./vendor-header";
+import { FeatureGate } from "./feature-gate";
+import { ReviewStatusCard } from "./review-status-card";
 import { ImpersonationBanner } from "./impersonation-banner";
 import { signOutVendor } from "@/lib/auth";
 
@@ -89,7 +91,8 @@ export function VendorLayout({
           onMobileMenuToggle={() => setMobileNavOpen((prev) => !prev)}
         />
         <main style={{ flex: 1, overflowY: "auto", background: "#F0F0EE" }}>
-          {children}
+          <ReviewStatusCard />
+          <FeatureGate>{children}</FeatureGate>
         </main>
       </div>
     </div>

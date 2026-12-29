@@ -1,3 +1,4 @@
+import { vendorAuthHeader } from "@/lib/vendor-session";
 import { useState, useEffect } from "react";
 
 type VendorLocation = {
@@ -96,9 +97,7 @@ export const useVendorProfile = (): UseVendorProfileReturn => {
             method: "GET",
             headers: {
               "Content-Type": "application/json",
-              ...(localStorage.getItem("auth_token") && {
-                Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-              }),
+              ...(await vendorAuthHeader()),
             },
           },
         );
@@ -179,9 +178,7 @@ export const useVendorProfile = (): UseVendorProfileReturn => {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
-            ...(localStorage.getItem("auth_token") && {
-              Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-            }),
+            ...(await vendorAuthHeader()),
           },
           body: JSON.stringify(requestData),
         },

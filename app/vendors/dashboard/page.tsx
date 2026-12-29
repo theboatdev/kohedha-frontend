@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   TrendingUp,
   Calendar,
@@ -33,7 +33,6 @@ const C = {
 
 export default function VendorDashboardPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,13 +42,6 @@ export default function VendorDashboardPage() {
   );
   const [topUpvotedItems, setTopUpvotedItems] = useState<MenuVoteItem[]>([]);
 
-  useEffect(() => {
-    const token = searchParams.get("token");
-    if (token) {
-      localStorage.setItem("auth_token", token);
-      router.replace("/vendors/dashboard");
-    }
-  }, [searchParams, router]);
 
   // Fetch dashboard analytics
   useEffect(() => {
@@ -67,7 +59,6 @@ export default function VendorDashboardPage() {
         // the vendor to act on - just bounce back to login rather than
         // showing a confusing "impersonation" message.
         setSessionEnded(true);
-        localStorage.removeItem("auth_token");
       } else {
         setError(result.error || "Failed to load dashboard data");
       }

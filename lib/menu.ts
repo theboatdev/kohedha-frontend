@@ -1,3 +1,4 @@
+import { vendorToken } from "@/lib/vendor-session";
 // Menu API utilities
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -39,7 +40,7 @@ export async function getMenuItems(
       url += `?${params.toString()}`;
     }
 
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
@@ -75,7 +76,7 @@ export async function uploadMenuCSV(
     formData.append("file", file);
 
     const url = `${API_URL}/vendor/menu/upload-csv?preview=${preview}`;
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
 
     const fetchOptions: RequestInit = {
       method: "POST",
@@ -114,7 +115,7 @@ export async function uploadMenuPDF(
     formData.append("file", file);
 
     const url = `${API_URL}/vendor/menu/upload-pdf?preview=${preview}`;
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
 
     const fetchOptions: RequestInit = {
       method: "POST",
@@ -154,7 +155,7 @@ export async function createMenuItem(data: {
   image?: File;
 }): Promise<MenuItem> {
   try {
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
     const formData = new FormData();
     formData.append("name", data.name);
     formData.append("category", data.category);
@@ -194,7 +195,7 @@ export async function updateMenuItem(
   updates: Partial<Omit<MenuItem, "image">> & { image?: File | null },
 ): Promise<MenuItem> {
   try {
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
 
     const formData = new FormData();
     if (updates.name !== undefined) formData.append("name", updates.name);
@@ -237,7 +238,7 @@ export async function updateMenuItem(
 // Delete menu item
 export async function deleteMenuItem(id: string): Promise<void> {
   try {
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
@@ -267,7 +268,7 @@ export async function analyzeCSV(file: File): Promise<any> {
   try {
     const formData = new FormData();
     formData.append("file", file);
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
 
     const fetchOptions: RequestInit = {
       method: "POST",
@@ -320,7 +321,7 @@ export async function getMenuVoteSummary(options?: {
   category?: string;
 }): Promise<{ success: boolean; data?: MenuVoteSummary; error?: string }> {
   try {
-    const token = localStorage.getItem("auth_token");
+    const token = await vendorToken();
     const params = new URLSearchParams();
     if (options?.sortBy) params.set("sortBy", options.sortBy);
     if (options?.category) params.set("category", options.category);
