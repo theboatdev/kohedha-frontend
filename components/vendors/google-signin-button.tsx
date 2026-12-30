@@ -6,12 +6,17 @@ interface GoogleSignInButtonProps {
   text?: string;
   className?: string;
   dark?: boolean;
+  /** Replaces the default redirect to the backend's Google login. */
+  onClick?: () => void;
+  disabled?: boolean;
 }
 
 export function GoogleSignInButton({
   text = "Continue with Google",
   className = "",
   dark = false,
+  onClick,
+  disabled = false,
 }: GoogleSignInButtonProps) {
   const handleGoogleSignIn = () => {
     // Redirect to backend Google OAuth endpoint
@@ -22,7 +27,8 @@ export function GoogleSignInButton({
     <Button
       type="button"
       variant="outline"
-      onClick={handleGoogleSignIn}
+      onClick={onClick ?? handleGoogleSignIn}
+      disabled={disabled}
       className={`w-full font-poppins font-medium border-2 border-[#F0F0EE] transition-all duration-200 ${
         dark
           ? "bg-transparent text-white hover:bg-white/10"

@@ -152,7 +152,6 @@ export default function RootLayout({
         <link rel="icon" type="image/png" sizes="32x32" href="/logo4-32x32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/logo4-16x16.png" />
         <link rel="manifest" href="/site.webmanifest" />
-        <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#000000" />
         <meta name="msapplication-TileColor" content="#000000" />
         <meta name="theme-color" content="#000000" />
         <meta name="google-site-verification" content="D5VEiVoFUnV5W6-SaXTTlML5zP5R82gg7lAtwnKJdd4" />

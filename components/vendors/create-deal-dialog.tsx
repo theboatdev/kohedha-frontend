@@ -1,3 +1,4 @@
+import { useVenueFeatures } from "@/lib/features";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -122,6 +123,7 @@ export function CreateDealDialog({
   mode = "create",
 }: CreateDealDialogProps) {
   const [formData, setFormData] = useState<NewDealData>(initialFormData);
+  const { has } = useVenueFeatures();
   const [newImageFile, setNewImageFile] = useState<File | undefined>(undefined);
   const [newImagePreview, setNewImagePreview] = useState<string | undefined>(
     undefined,
@@ -398,9 +400,11 @@ export function CreateDealDialog({
                 <SelectItem value="limited-quantity">
                   Limited Quantity (flash deal)
                 </SelectItem>
-                <SelectItem value="loyalty">
-                  Loyalty / Stamps (buy N, get one free)
-                </SelectItem>
+                {(has("loyalty") || formData.dealType === "loyalty") && (
+                  <SelectItem value="loyalty">
+                    Loyalty / Stamps (buy N, get one free)
+                  </SelectItem>
+                )}
               </SelectContent>
             </Select>
           </div>

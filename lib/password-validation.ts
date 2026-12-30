@@ -7,8 +7,9 @@ export interface PasswordRule {
 export const PASSWORD_RULES: PasswordRule[] = [
   {
     id: "length",
-    label: "At least 8 characters",
-    test: (password) => password.length >= 8,
+    // Matches the minimum length set in Clerk, which checks passwords at sign-up.
+    label: "At least 15 characters",
+    test: (password) => password.length >= 15,
   },
   {
     id: "uppercase",

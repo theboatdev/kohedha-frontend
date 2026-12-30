@@ -1,3 +1,4 @@
+import { vendorToken } from "@/lib/vendor-session";
 export type TableShape = "square" | "circle" | "rectangle-h" | "rectangle-v";
 
 export type Table = {
@@ -61,7 +62,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5002/api";
 // Get all tables for the vendor
 export async function getTables(sectionId?: string): Promise<TablesResponse> {
   const queryParams = sectionId ? `?sectionId=${sectionId}` : "";
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -84,7 +85,7 @@ export async function getTables(sectionId?: string): Promise<TablesResponse> {
 
 // Get a single table by ID
 export async function getTableById(id: string): Promise<SingleTableResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -109,7 +110,7 @@ export async function getTableById(id: string): Promise<SingleTableResponse> {
 export async function createTable(
   data: CreateTableData,
 ): Promise<TableActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -138,7 +139,7 @@ export async function updateTable(
   id: string,
   data: UpdateTableData,
 ): Promise<TableActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -164,7 +165,7 @@ export async function updateTable(
 
 // Delete a table
 export async function deleteTable(id: string): Promise<TableActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -191,7 +192,7 @@ export async function deleteTable(id: string): Promise<TableActionResponse> {
 export async function toggleTableStatus(
   id: string,
 ): Promise<TableActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -218,7 +219,7 @@ export async function toggleTableStatus(
 export async function updateTablePositions(
   positions: Array<{ id: string; positionX: number; positionY: number }>,
 ): Promise<TableActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };

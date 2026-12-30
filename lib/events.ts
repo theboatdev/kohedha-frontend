@@ -1,3 +1,4 @@
+import { vendorToken } from "@/lib/vendor-session";
 // Events API utilities
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5002/api";
@@ -98,8 +99,8 @@ export interface EventDetailResponse {
 }
 
 // Helper function to get auth headers
-function getAuthHeaders(): Record<string, string> {
-  const token = localStorage.getItem("auth_token");
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -110,8 +111,8 @@ function getAuthHeaders(): Record<string, string> {
 }
 
 // Returns auth headers WITHOUT Content-Type (for multipart/form-data)
-function getAuthHeadersMultipart(): Record<string, string> {
-  const token = localStorage.getItem("auth_token");
+async function getAuthHeadersMultipart(): Promise<Record<string, string>> {
+  const token = await vendorToken();
   const headers: Record<string, string> = {};
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
@@ -171,7 +172,7 @@ export async function createEvent(
     const res = await fetch(`${API_URL}/vendor/events/new`, {
       method: "POST",
       credentials: "include",
-      headers: getAuthHeadersMultipart(),
+      headers: await getAuthHeadersMultipart(),
       body: fd,
     });
 
@@ -208,7 +209,7 @@ export async function getVendorEvents(
     const res = await fetch(url, {
       method: "GET",
       credentials: "include",
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
     });
 
     if (!res.ok) {
@@ -229,7 +230,7 @@ export async function getEventById(id: string): Promise<EventDetailResponse> {
     const res = await fetch(`${API_URL}/vendor/events/${id}`, {
       method: "GET",
       credentials: "include",
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
     });
 
     if (!res.ok) {
@@ -254,7 +255,7 @@ export async function updateEvent(
     const res = await fetch(`${API_URL}/vendor/events/${id}`, {
       method: "PUT",
       credentials: "include",
-      headers: getAuthHeadersMultipart(),
+      headers: await getAuthHeadersMultipart(),
       body: fd,
     });
 
@@ -277,7 +278,7 @@ export async function deleteEvent(id: string): Promise<EventActionResponse> {
     const res = await fetch(`${API_URL}/vendor/events/${id}`, {
       method: "DELETE",
       credentials: "include",
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
     });
 
     const result = await res.json();

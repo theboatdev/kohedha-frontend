@@ -1,3 +1,4 @@
+import { vendorToken } from "@/lib/vendor-session";
 export type SectionType = "indoor" | "outdoor" | "vip" | "rooftop" | "other";
 
 export type Section = {
@@ -48,7 +49,7 @@ export async function getSections(
   isActive?: boolean,
 ): Promise<SectionsResponse> {
   const queryParams = isActive !== undefined ? `?isActive=${isActive}` : "";
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -73,7 +74,7 @@ export async function getSections(
 export async function getSectionById(
   id: string,
 ): Promise<SingleSectionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -98,7 +99,7 @@ export async function getSectionById(
 export async function createSection(
   data: CreateSectionData,
 ): Promise<SectionActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -127,7 +128,7 @@ export async function updateSection(
   id: string,
   data: UpdateSectionData,
 ): Promise<SectionActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
@@ -155,7 +156,7 @@ export async function updateSection(
 export async function deleteSection(
   id: string,
 ): Promise<SectionActionResponse> {
-  const token = localStorage.getItem("auth_token");
+  const token = await vendorToken();
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };

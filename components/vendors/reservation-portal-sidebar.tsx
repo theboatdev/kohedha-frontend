@@ -12,6 +12,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useVenueFeatures, type Feature } from "@/lib/features";
 
 interface ReservationPortalSidebarProps {
   className?: string;
@@ -20,31 +21,37 @@ interface ReservationPortalSidebarProps {
   onLinkClick?: () => void;
 }
 
-const menuItems = [
+// `feature`: shown only when the admin turned that feature on for the venue.
+const menuItems: Array<{ title: string; icon: typeof Users; href: string; feature: Feature }> = [
   {
     title: "Booking Slots",
     icon: Clock,
     href: "/vendors/reservation-portal/booking-slots",
+    feature: "bookings",
   },
   {
     title: "Guest List",
     icon: Users,
     href: "/vendors/reservation-portal/guest-list",
+    feature: "bookings",
   },
   {
     title: "Arrangements",
     icon: LayoutGrid,
     href: "/vendors/reservation-portal/arrangements",
+    feature: "floorPlan",
   },
   {
     title: "Settings",
     icon: Settings,
     href: "/vendors/reservation-portal/settings",
+    feature: "bookings",
   },
   {
     title: "Payment Settings",
     icon: CreditCard,
     href: "/vendors/reservation-portal/payment-settings",
+    feature: "onlinePayments",
   },
 ];
 
@@ -56,6 +63,7 @@ export function ReservationPortalSidebar({
 }: ReservationPortalSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const { has } = useVenueFeatures();
 
   const handleBackToDashboard = () => {
     router.push("/vendors/dashboard");
@@ -159,7 +167,7 @@ export function ReservationPortalSidebar({
             gap: "2px",
           }}
         >
-          {menuItems.map((item) => {
+          {menuItems.filter((item) => has(item.feature)).map((item) => {
             const Icon = item.icon;
             const isActive =
               pathname === item.href || pathname?.startsWith(item.href + "/");

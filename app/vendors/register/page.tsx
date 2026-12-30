@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, FormEvent } from "react";
+import { useEffect, useState, FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAuth, useSignUp } from "@clerk/nextjs";
 import { Input } from "@/components/ui/input";
 import { GoogleSignInButton } from "@/components/vendors/google-signin-button";
-import { registerVendor } from "@/lib/auth";
+import { clerkErrorInfo } from "@/components/vendors/auth-shell";
+import { markNewVenueSignup } from "@/lib/auth";
 import { isPasswordValid } from "@/lib/password-validation";
 import { PasswordStrengthHelper } from "@/components/vendors/password-strength-helper";
 import { Mail, Lock, CheckCircle2 } from "lucide-react";
@@ -42,62 +44,135 @@ const benefits = [
   },
 ];
 
+/**
+ * A vendor's own sign-up, through Clerk: email and password (with an email
+ * code) or Google. /vendors/continue then sets up their venue (a tenant with
+ * its own database, with them as Owner) and continues to registration step 2.
+ */
 export default function VendorRegisterPage() {
   const router = useRouter();
+  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
+  const { signUp } = useSignUp();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState<"details" | "code">("details");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
+  // Already signed in: carry on to the venue.
+  useEffect(() => {
+    if (isLoaded && isSignedIn) router.replace("/vendors/continue");
+  }, [isLoaded, isSignedIn, router]);
 
+  const go = (url: string) => {
+    if (url.startsWith("http")) window.location.href = url;
+    else router.push(url);
+  };
+
+  const finish = async () => {
+    if (signUp.status !== "complete") {
+      setError(`Clerk still needs: ${signUp.missingFields.join(", ") || "more details"}. Please contact Kohedha support.`);
+      return;
+    }
+    markNewVenueSignup();
+    const { error: finalizeError } = await signUp.finalize({
+      navigate: ({ decorateUrl }) => go(decorateUrl("/vendors/continue?new=1")),
+    });
+    if (finalizeError) setError(clerkErrorInfo(finalizeError, "Couldn't sign you in.").message);
+  };
+
+  const startSignUp = async () => {
     const trimmedEmail = email.trim().toLowerCase();
-
     if (!trimmedEmail || !password || !confirmPassword) {
       setError("Please fill in all fields.");
       return;
     }
-
-    if (!process.env.NEXT_PUBLIC_API_URL) {
-      setError(
-        "Registration service is not configured. Please try again later.",
-      );
-      return;
-    }
-
     if (!isPasswordValid(password)) {
       setError("Please ensure your password meets all requirements below.");
       return;
     }
-
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
     }
 
-    try {
-      setIsSubmitting(true);
-      const result = await registerVendor(
-        trimmedEmail,
-        password,
-        confirmPassword,
+    const { error: createError } = await signUp.password({ emailAddress: trimmedEmail, password });
+    if (createError) {
+      const info = clerkErrorInfo(createError, "Couldn't create your account.");
+      setError(
+        info.code === "form_identifier_exists"
+          ? "An account with this email already exists. Sign in instead."
+          : info.message,
       );
-      if (result.success) {
-        router.push("/vendors/register/step-2");
+      return;
+    }
+    if (signUp.status === "complete") return finish();
+    if (signUp.unverifiedFields.includes("email_address")) {
+      const { error: sendError } = await signUp.verifications.sendEmailCode();
+      if (sendError) {
+        setError(clerkErrorInfo(sendError, "Couldn't send the verification code.").message);
         return;
       }
-      setError(result.error || "Registration failed. Please try again.");
+      setStep("code");
+      return;
+    }
+    setError(`Clerk still needs: ${signUp.missingFields.join(", ") || "more details"}. Please contact Kohedha support.`);
+  };
+
+  const verifyCode = async () => {
+    if (!code.trim()) {
+      setError("Enter the code from your email.");
+      return;
+    }
+    const { error: verifyError } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
+    if (verifyError) {
+      setError(clerkErrorInfo(verifyError, "That code didn't work.").message);
+      return;
+    }
+    return finish();
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      if (step === "details") await startSignUp();
+      else await verifyCode();
     } catch (err) {
-      setError(
-        "Unable to reach registration service. Please check your connection and try again.",
-      );
+      console.error("Sign-up error:", err);
+      setError("Unable to reach the sign-up service. Please check your connection and try again.");
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleGoogle = async () => {
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      markNewVenueSignup();
+      const { error: ssoError } = await signUp.sso({
+        strategy: "oauth_google",
+        redirectUrl: "/vendors/continue?new=1",
+        redirectCallbackUrl: "/vendors/sso-callback",
+      });
+      if (ssoError) setError(clerkErrorInfo(ssoError, "Google sign-up failed.").message);
+    } catch (err) {
+      console.error("Google sign-up error:", err);
+      setError("Google sign-up couldn't start. Please reload the page and try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const resendCode = async () => {
+    setError(null);
+    const { error: sendError } = await signUp.verifications.sendEmailCode();
+    if (sendError) setError(clerkErrorInfo(sendError, "Couldn't send the code again.").message);
   };
 
   return (
@@ -231,7 +306,7 @@ export default function VendorRegisterPage() {
             }}
           >
             <div style={{ marginBottom: "22px" }}>
-              <GoogleSignInButton text="Sign up with Google" dark />
+              <GoogleSignInButton text="Sign up with Google" dark onClick={handleGoogle} disabled={isSubmitting} />
             </div>
 
             <div
@@ -271,6 +346,61 @@ export default function VendorRegisterPage() {
               style={{ display: "flex", flexDirection: "column", gap: "16px" }}
               onSubmit={handleSubmit}
             >
+              {step === "code" ? (
+              <div>
+                <label
+                  htmlFor="signup-code"
+                  style={{
+                    display: "block",
+                    fontSize: "13px",
+                    fontWeight: 500,
+                    color: C.text,
+                    marginBottom: "6px",
+                  }}
+                >
+                  Verification code
+                </label>
+                <p style={{ fontSize: "13px", color: C.muted, marginBottom: "10px" }}>
+                  We emailed a code to {email.trim().toLowerCase()}.
+                </p>
+                <Input
+                  id="signup-code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  placeholder="6-digit code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  style={{
+                    background: C.inputBg,
+                    border: `1px solid ${C.rule}`,
+                    borderRadius: "10px",
+                    fontSize: "14px",
+                    height: "42px",
+                    color: C.text,
+                    letterSpacing: "0.2em",
+                  }}
+                  required
+                />
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: "10px", fontSize: "13px" }}>
+                  <button type="button" onClick={resendCode} style={{ color: C.muted, textDecoration: "underline", background: "none", border: "none", cursor: "pointer" }}>
+                    Send the code again
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep("details");
+                      setCode("");
+                      setError(null);
+                    }}
+                    style={{ color: C.muted, textDecoration: "underline", background: "none", border: "none", cursor: "pointer" }}
+                  >
+                    Use a different email
+                  </button>
+                </div>
+              </div>
+              ) : (
+              <>
               <div>
                 <label
                   style={{
@@ -403,6 +533,11 @@ export default function VendorRegisterPage() {
                   />
                 </div>
               </div>
+              </>
+              )}
+
+              {/* Clerk's bot protection renders here when it needs to. */}
+              <div id="clerk-captcha" />
 
               {error && (
                 <div
@@ -443,7 +578,13 @@ export default function VendorRegisterPage() {
                   }
                 }}
               >
-                {isSubmitting ? "Creating account…" : "Create Vendor Account"}
+                {step === "code"
+                  ? isSubmitting
+                    ? "Verifying…"
+                    : "Verify email"
+                  : isSubmitting
+                    ? "Creating account…"
+                    : "Create Vendor Account"}
               </button>
             </form>
 
@@ -498,3 +639,4 @@ export default function VendorRegisterPage() {
     </div>
   );
 }
+
