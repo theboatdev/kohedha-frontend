@@ -20,6 +20,7 @@ export type Feature =
   | "events"
   | "deals"
   | "loyalty"
+  | "beacon"
   | "mobileListing";
 
 export type Features = Record<Feature, boolean>;
@@ -35,6 +36,7 @@ const PAGE_FEATURES: Array<[string, Feature]> = [
   ["/vendors/menu", "menu"],
   ["/vendors/events", "events"],
   ["/vendors/deals", "deals"],
+  ["/vendors/beacon", "beacon"],
 ];
 
 export const featureForPath = (pathname: string | null): Feature | null =>
@@ -51,6 +53,7 @@ export function firstOpenPage(features: Features): string {
 }
 
 const CACHE_KEY = "kohedha_venue_features";
+const OFF_WHEN_UNSET: Feature[] = ["beacon"];
 const ALL_ON = null; // older accounts without a venue see everything
 
 const AUTH_ROUTES = [
@@ -159,6 +162,10 @@ export function useVenueFeatures() {
   }, [pathname]);
 
   /** Whether a feature is on. False while loading, so gated things stay hidden. */
-  const has = (feature: Feature) => state.ready && (state.features === null || state.features[feature] !== false);
+  const has = (feature: Feature) =>
+    state.ready &&
+    (state.features === null ||
+      // Beacon is off unless the backend says it's on (features cached before it existed have no entry).
+      (OFF_WHEN_UNSET.includes(feature) ? state.features[feature] === true : state.features[feature] !== false));
   return { ready: state.ready, failed: Boolean(state.failed), features: state.features, has };
 }

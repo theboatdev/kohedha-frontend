@@ -70,6 +70,7 @@ function transformDeal(backendDeal: Deal): DealItem {
     limitedQuantityConfig: backendDeal.limitedQuantityConfig,
     loyaltyConfig: backendDeal.loyaltyConfig,
     isActiveNow: backendDeal.isActiveNow,
+    beaconEnabled: Boolean(backendDeal.beacon?.enabled),
   };
 }
 

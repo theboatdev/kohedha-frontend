@@ -162,6 +162,8 @@ export interface Deal {
   limitedQuantityConfig?: LimitedQuantityConfig;
   loyaltyConfig?: LoyaltyConfig;
   isActiveNow?: boolean | null;
+  /** Beacon enrolment; edited on the Beacon page (lib/beacon.ts). */
+  beacon?: { enabled?: boolean };
   createdAt: string;
   updatedAt: string;
 }

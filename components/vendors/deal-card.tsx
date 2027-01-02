@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tag, Edit, Trash2, ImageOff, CalendarRange, Clock, Ticket, Zap, Stamp } from "lucide-react";
+import { Tag, Edit, Trash2, ImageOff, CalendarRange, Clock, Ticket, Zap, Stamp, Radio } from "lucide-react";
+import { useVenueFeatures } from "@/lib/features";
 import { format } from "date-fns";
 
 export type DealStatus =
@@ -49,6 +50,8 @@ export type DealItem = {
     rewardLabel?: string;
   };
   isActiveNow?: boolean | null;
+  /** Switched on for Beacon (customers' "I'm Out" requests). */
+  beaconEnabled?: boolean;
   backendData?: any;
 };
 
@@ -109,6 +112,7 @@ export function DealCard({
   onDelete,
 }: DealCardProps) {
   const cfg = statusConfig[deal.status];
+  const { has } = useVenueFeatures();
 
   const formattedDate = new Date(deal.createdAt).toLocaleDateString("en-US", {
     weekday: "short",
@@ -158,6 +162,12 @@ export function DealCard({
               {deal.isPublished && (
                 <span className="font-poppins text-xs font-medium px-2 py-0.5 rounded-full border bg-blue-50 text-blue-700 border-blue-200">
                   Published
+                </span>
+              )}
+              {deal.beaconEnabled && has("beacon") && (
+                <span className="inline-flex items-center gap-1 font-poppins text-xs font-medium px-2 py-0.5 rounded-full border bg-orange-50 text-orange-700 border-orange-200">
+                  <Radio className="w-3 h-3" />
+                  Beacon
                 </span>
               )}
               {deal.dealType === "ambient" && deal.isActiveNow != null && (

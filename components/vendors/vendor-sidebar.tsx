@@ -9,6 +9,7 @@ import {
   Tag,
   LayoutDashboard,
   Users,
+  Radio,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useVenueFeatures, type Feature } from "@/lib/features";
@@ -25,6 +26,7 @@ const menuItems: Array<{ title: string; icon: typeof Tag; href: string; feature?
   { title: "Menu Details", icon: UtensilsCrossed, href: "/vendors/menu", feature: "menu" },
   { title: "Manage Events", icon: CalendarDays, href: "/vendors/events", feature: "events" },
   { title: "Manage Deals", icon: Tag, href: "/vendors/deals", feature: "deals" },
+  { title: "Beacon", icon: Radio, href: "/vendors/beacon", feature: "beacon" },
   { title: "Team", icon: Users, href: "/vendors/team" },
 ];
 
