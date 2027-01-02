@@ -107,7 +107,13 @@ function ImpersonateHandover() {
               onClick={async () => {
                 setBusy(true);
                 clearVenueFeatures();
-                await clerk.signOut({ redirectUrl: window.location.href });
+                try {
+                  await clerk.signOut();
+                } catch (err) {
+                  console.error("Sign-out before impersonation failed:", err);
+                } finally {
+                  window.location.reload();
+                }
               }}
             >
               {busy ? "Signing out…" : "Sign out and open vendor view"}
